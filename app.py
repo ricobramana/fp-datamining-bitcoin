@@ -23,12 +23,24 @@ FITUR = ["return_1d", "RSI_14", "MACD_pct", "MACD_signal_pct",
 
 
 # ---------------------------------------------------------------- load data
+def cari_file(nama):
+    """Cari file CSV di folder app.py. Tetap ketemu walau namanya
+    bertambah angka dari browser, misal 'metrik_evaluasi (1).csv'."""
+    persis = BASE / f"{nama}.csv"
+    if persis.exists():
+        return persis
+    kandidat = sorted(BASE.glob(f"{nama}*.csv"))
+    if not kandidat:
+        raise FileNotFoundError(2, "File tidak ada", f"{nama}.csv")
+    return kandidat[0]
+
+
 @st.cache_data
 def muat_data():
-    data = pd.read_csv(BASE / "data_siap_model.csv", parse_dates=["Tanggal"])
-    pred = pd.read_csv(BASE / "hasil_prediksi_uji.csv", parse_dates=["Tanggal"])
-    metrik = pd.read_csv(BASE / "metrik_evaluasi.csv", index_col=0)
-    fi = pd.read_csv(BASE / "feature_importance.csv", index_col=0)
+    data = pd.read_csv(cari_file("data_siap_model"), parse_dates=["Tanggal"])
+    pred = pd.read_csv(cari_file("hasil_prediksi_uji"), parse_dates=["Tanggal"])
+    metrik = pd.read_csv(cari_file("metrik_evaluasi"), index_col=0)
+    fi = pd.read_csv(cari_file("feature_importance"), index_col=0)
     return data, pred, metrik, fi
 
 
