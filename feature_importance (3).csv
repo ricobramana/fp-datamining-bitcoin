@@ -1,0 +1,8 @@
+,Impurity importance,Permutation (poin akurasi),Std
+return_1d,0.326086,0.559876,1.149594
+RSI_14,0.265101,0.471747,0.446218
+MACD_hist_pct,0.181331,0.165889,0.089189
+jarak_MA_7,0.087629,1.560394,0.924867
+jarak_MA_30,0.073478,0.0,0.0
+MACD_signal_pct,0.066376,-0.07776,0.191529
+MACD_pct,0.0,0.0,0.0
