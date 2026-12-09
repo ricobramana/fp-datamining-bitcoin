@@ -33,112 +33,134 @@ FITUR = [
     "jarak_MA_30",
 ]
 
-# Palet warna terukur: netral abu-abu kebiruan + slate/teal + amber lembut
 C_INK = "#0F172A"
 C_MUTED = "#475569"
 C_BORDER = "#E2E8F0"
 C_SURFACE = "#FFFFFF"
 C_BG = "#F8FAFC"
-C_PRIMARY = "#0F766E"    # teal gelap (naik / model / aksen utama)
-C_SECONDARY = "#334155"  # slate gelap (turun / baseline)
-C_ACCENT = "#B45309"     # amber gelap (peringatan / garis batas)
-C_SOFT_TEAL = "#CCFBF1"
-C_SOFT_AMBER = "#FEF3C7"
+C_PRIMARY = "#0F766E"
+C_SECONDARY = "#334155"
+C_ACCENT = "#B45309"
+
 
 def inject_css() -> None:
-    st.markdown(
-        f"""
-        <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    css = f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
-            .stApp {{
-                background-color: {C_BG};
-                font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            }}
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+    background-color: {C_BG} !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}}
 
-            [data-testid="stMetricValue"] {{
-                font-family: 'JetBrains Mono', monospace;
-            }}
+.block-container {{
+    padding-top: 1.75rem !important;
+    padding-bottom: 3rem !important;
+    max-width: 1200px !important;
+}}
 
-            .block-container {{
-                padding-top: 2rem;
-                padding-bottom: 3rem;
-                max-width: 1200px;
-            }}
+[data-testid="stMetricValue"] {{
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 1.45rem !important;
+    font-weight: 600 !important;
+}}
 
-            .app-header {{
-                background: {C_SURFACE};
-                border: 1px solid {C_BORDER};
-                border-radius: 10px;
-                padding: 1.25rem 1.5rem;
-                margin-bottom: 1.25rem;
-            }}
-            .app-kicker {{
-                font-size: 0.75rem;
-                font-weight: 600;
-                letter-spacing: 0.06em;
-                text-transform: uppercase;
-                color: {C_PRIMARY};
-                margin-bottom: 0.35rem;
-            }}
-            .app-title {{
-                font-size: 1.55rem;
-                font-weight: 700;
-                letter-spacing: -0.02em;
-                color: {C_INK};
-                margin: 0 0 0.3rem 0;
-                line-height: 1.25;
-            }}
-            .app-subtitle {{
-                font-size: 0.9rem;
-                color: {C_MUTED};
-                margin: 0;
-            }}
+.btc-header {{
+    background-color: {C_SURFACE};
+    border: 1px solid {C_BORDER};
+    border-radius: 12px;
+    padding: 1.3rem 1.5rem;
+    margin-bottom: 1.25rem;
+}}
+.btc-kicker {{
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: {C_PRIMARY};
+    margin: 0 0 0.35rem 0;
+}}
+.btc-title {{
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: {C_INK};
+    margin: 0 0 0.3rem 0;
+    line-height: 1.25;
+}}
+.btc-subtitle {{
+    font-size: 0.92rem;
+    color: {C_MUTED};
+    margin: 0;
+    line-height: 1.5;
+}}
 
-            [data-testid="stMetric"] {{
-                background-color: {C_SURFACE};
-                border: 1px solid {C_BORDER};
-                border-radius: 10px;
-                padding: 0.9rem 1.1rem;
-            }}
+[data-testid="stMetric"] {{
+    background-color: {C_SURFACE} !important;
+    border: 1px solid {C_BORDER} !important;
+    border-radius: 12px !important;
+    padding: 0.95rem 1.1rem !important;
+}}
 
-            .chart-card {{
-                background-color: {C_SURFACE};
-                border: 1px solid {C_BORDER};
-                border-radius: 10px;
-                padding: 1rem 1.1rem 0.4rem 1.1rem;
-                margin-bottom: 1rem;
-            }}
-            .chart-title {{
-                font-size: 0.95rem;
-                font-weight: 600;
-                color: {C_INK};
-                margin: 0 0 0.25rem 0;
-            }}
-            .chart-note {{
-                font-size: 0.8rem;
-                color: {C_MUTED};
-                margin: 0.2rem 0 0.6rem 0;
-            }}
+.stTabs [data-baseweb="tab-list"] {{
+    gap: 0.45rem;
+    border-bottom: 1px solid {C_BORDER};
+    padding-bottom: 0.25rem;
+    margin-bottom: 1.1rem;
+}}
+.stTabs [data-baseweb="tab"] {{
+    border-radius: 8px 8px 0 0;
+    padding: 0.55rem 1rem;
+    font-weight: 500;
+}}
+.stTabs [aria-selected="true"] {{
+    color: {C_PRIMARY} !important;
+    font-weight: 600 !important;
+    background-color: {C_SURFACE} !important;
+    border: 1px solid {C_BORDER} !important;
+    border-bottom-color: {C_SURFACE} !important;
+}}
 
-            .period-box {{
-                background-color: {C_SURFACE};
-                border: 1px solid {C_BORDER};
-                border-left: 3px solid {C_PRIMARY};
-                border-radius: 8px;
-                padding: 0.85rem 1.1rem;
-                font-size: 0.88rem;
-                line-height: 1.65;
-                color: {C_INK};
-            }}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+.btc-card {{
+    background-color: {C_SURFACE};
+    border: 1px solid {C_BORDER};
+    border-radius: 12px;
+    padding: 1rem 1.15rem 0.45rem 1.15rem;
+    margin-bottom: 1rem;
+}}
+.btc-card-title {{
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: {C_INK};
+    margin: 0 0 0.35rem 0;
+}}
+.btc-card-note {{
+    font-size: 0.82rem;
+    color: {C_MUTED};
+    margin: 0.25rem 0 0.55rem 0;
+    line-height: 1.45;
+}}
+
+.btc-period {{
+    background-color: {C_SURFACE};
+    border: 1px solid {C_BORDER};
+    border-left: 4px solid {C_PRIMARY};
+    border-radius: 10px;
+    padding: 0.9rem 1.15rem;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: {C_INK};
+}}
+
+[data-testid="stDataFrame"] {{
+    border: 1px solid {C_BORDER} !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}}
+</style>"""
+    st.markdown(css, unsafe_allow_html=True)
 
 
 def style_fig(fig: go.Figure, height: int = 380, legend_top: bool = False) -> go.Figure:
-    """Samakan tampilan grafik Plotly agar bersih, kontras, dan menyatu dengan tema."""
     fig.update_layout(
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
@@ -176,7 +198,6 @@ def style_fig(fig: go.Figure, height: int = 380, legend_top: bool = False) -> go
     return fig
 
 
-# ---------------------------------------------------------------- load data
 def cari_file(nama: str) -> Path:
     """Cari file CSV di folder app.py. Tetap ketemu walau namanya
     bertambah angka dari browser, misal 'metrik_evaluasi (1).csv'."""
@@ -211,13 +232,11 @@ uji = data[data["Tanggal"] >= TANGGAL_AWAL_UJI]
 
 # ------------------------------------------------------------------ header
 st.markdown(
-    """
-    <div class="app-header">
-        <div class="app-kicker">Final Project Data Mining · Klasifikasi · CRISP-DM</div>
-        <h1 class="app-title">Prediksi Arah Harga Harian Bitcoin dengan Decision Tree</h1>
-        <p class="app-subtitle">Evaluasi model klasifikasi pergerakan harga penutupan harian (naik vs turun/tetap) berbasis indikator teknikal.</p>
-    </div>
-    """,
+    """<div class="btc-header">
+<div class="btc-kicker">Final Project Data Mining · Klasifikasi · CRISP-DM</div>
+<h1 class="btc-title">Prediksi Arah Harga Harian Bitcoin dengan Decision Tree</h1>
+<p class="btc-subtitle">Evaluasi model klasifikasi pergerakan harga penutupan harian (naik vs turun/tetap) berbasis indikator teknikal.</p>
+</div>""",
     unsafe_allow_html=True,
 )
 
@@ -227,7 +246,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 
 # ------------------------------------------------------------- tab ringkasan
 with tab1:
-    st.markdown("### Ringkasan proyek")
+    st.subheader("Ringkasan proyek")
     st.write(
         "Model Decision Tree memprediksi apakah harga penutupan Bitcoin **besok naik (1)** "
         "atau **turun/tetap (0)** memakai 7 indikator teknikal (return, RSI, MACD, jarak ke MA). "
@@ -258,23 +277,19 @@ with tab1:
     )
 
     st.markdown(
-        f"""
-        <div class="period-box">
-            <strong>Periode data:</strong> {data['Tanggal'].min():%d %b %Y} – {data['Tanggal'].max():%d %b %Y}<br>
-            <strong>Periode latih:</strong> {latih['Tanggal'].min():%d %b %Y} – {latih['Tanggal'].max():%d %b %Y}<br>
-            <strong>Periode uji:</strong> {uji['Tanggal'].min():%d %b %Y} – {uji['Tanggal'].max():%d %b %Y}
-        </div>
-        """,
+        f"""<div class="btc-period">
+<strong>Periode data:</strong> {data['Tanggal'].min():%d %b %Y} – {data['Tanggal'].max():%d %b %Y}<br>
+<strong>Periode latih:</strong> {latih['Tanggal'].min():%d %b %Y} – {latih['Tanggal'].max():%d %b %Y}<br>
+<strong>Periode uji:</strong> {uji['Tanggal'].min():%d %b %Y} – {uji['Tanggal'].max():%d %b %Y}
+</div>""",
         unsafe_allow_html=True,
     )
 
 # ------------------------------------------------------------------ tab EDA
 with tab2:
-    st.markdown("### Exploratory Data Analysis")
+    st.subheader("Exploratory Data Analysis")
 
-    # 1. Harga penutupan
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">1. Harga penutupan Bitcoin (USD)</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">1. Harga penutupan Bitcoin (USD)</p>', unsafe_allow_html=True)
     skala = st.radio("Skala sumbu Y", ["Linear", "Logaritmik"], horizontal=True, label_visibility="collapsed")
     fig = px.line(data, x="Tanggal", y="Close", labels={"Close": "Harga penutupan (USD)"})
     fig.update_traces(line=dict(color=C_PRIMARY, width=1.8))
@@ -291,18 +306,15 @@ with tab2:
     )
     if skala == "Logaritmik":
         fig.update_yaxes(type="log")
-    st.plotly_chart(style_fig(fig, height=360), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=360), width="stretch")
     st.markdown(
-        f'<p class="chart-note">Skala aktif: <strong>{skala}</strong>. Garis putus-putus menandai batas awal periode uji ({TANGGAL_AWAL_UJI}).</p>',
+        f'<p class="btc-card-note">Skala aktif: <strong>{skala}</strong>. Garis putus-putus menandai batas awal periode uji ({TANGGAL_AWAL_UJI}).</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)
 
-    # 2 & 3. Distribusi label & per tahun
     col_a, col_b = st.columns(2)
     with col_a:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        st.markdown('<p class="chart-title">2. Distribusi label (naik vs turun/tetap)</p>', unsafe_allow_html=True)
+        st.markdown('<div class="btc-card"><p class="btc-card-title">2. Distribusi label (naik vs turun/tetap)</p>', unsafe_allow_html=True)
         label = data["target"].map({1: "Naik (1)", 0: "Turun/tetap (0)"}).value_counts().reset_index()
         label.columns = ["Label", "Jumlah"]
         fig = px.bar(
@@ -315,16 +327,14 @@ with tab2:
         )
         fig.update_traces(textposition="outside", marker_line_width=0)
         fig.update_layout(showlegend=False)
-        st.plotly_chart(style_fig(fig, height=320), use_container_width=True)
+        st.plotly_chart(style_fig(fig, height=320), width="stretch")
         st.markdown(
-            f'<p class="chart-note">Hari naik: <strong>{data["target"].mean()*100:.2f}%</strong> dari {len(data):,} hari pengamatan.</p>',
+            f'<p class="btc-card-note">Hari naik: <strong>{data["target"].mean()*100:.2f}%</strong> dari {len(data):,} hari pengamatan.</p></div>',
             unsafe_allow_html=True,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with col_b:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        st.markdown('<p class="chart-title">3. Persentase hari naik per tahun</p>', unsafe_allow_html=True)
+        st.markdown('<div class="btc-card"><p class="btc-card-title">3. Persentase hari naik per tahun</p>', unsafe_allow_html=True)
         per_tahun = (data.groupby(data["Tanggal"].dt.year)["target"].mean() * 100).reset_index()
         per_tahun.columns = ["Tahun", "Persen naik"]
         fig = px.bar(
@@ -336,29 +346,23 @@ with tab2:
         fig.update_traces(marker_color=C_PRIMARY, textposition="outside", marker_line_width=0)
         fig.add_hline(y=50, line_dash="dash", line_color=C_MUTED, line_width=1.2)
         fig.update_yaxes(range=[0, 72], ticksuffix="%")
-        st.plotly_chart(style_fig(fig, height=320), use_container_width=True)
+        st.plotly_chart(style_fig(fig, height=320), width="stretch")
         st.markdown(
-            '<p class="chart-note">Garis putus-putus = 50%. Proporsi hari naik bergeser antartahun.</p>',
+            '<p class="btc-card-note">Garis putus-putus = 50%. Proporsi hari naik bergeser antartahun.</p></div>',
             unsafe_allow_html=True,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
-    # 4. Return harian
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">4. Distribusi return harian (%)</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">4. Distribusi return harian (%)</p>', unsafe_allow_html=True)
     fig = px.histogram(data, x="return_1d", nbins=80, labels={"return_1d": "Return harian (%)"})
     fig.update_traces(marker_color=C_SECONDARY, marker_line_color=C_SURFACE, marker_line_width=0.4)
-    st.plotly_chart(style_fig(fig, height=310), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=310), width="stretch")
     ac = data["return_1d"].autocorr(lag=1)
     st.markdown(
-        f'<p class="chart-note">Autokorelasi return lag-1 = <strong>{ac:.3f}</strong>. Nilainya dekat nol, sehingga pergerakan hari ini hampir tidak memberi sinyal arah besok.</p>',
+        f'<p class="btc-card-note">Autokorelasi return lag-1 = <strong>{ac:.3f}</strong>. Nilainya dekat nol, sehingga pergerakan hari ini hampir tidak memberi sinyal arah besok.</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)
 
-    # 5. Boxplot fitur menurut label
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">5. Distribusi fitur menurut label</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">5. Distribusi fitur menurut label</p>', unsafe_allow_html=True)
     fitur_pilih = st.selectbox("Pilih fitur", FITUR)
     tmp = data.assign(Label=data["target"].map({1: "Naik", 0: "Turun/tetap"}))
     fig = px.box(
@@ -370,12 +374,10 @@ with tab2:
         color_discrete_map={"Naik": C_PRIMARY, "Turun/tetap": C_SECONDARY},
     )
     fig.update_layout(showlegend=False)
-    st.plotly_chart(style_fig(fig, height=320), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=320), width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # 6. Korelasi antarfitur
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">6. Korelasi antarfitur (data latih)</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">6. Korelasi antarfitur (data latih)</p>', unsafe_allow_html=True)
     kor = latih[FITUR].corr().round(2)
     fig = px.imshow(
         kor,
@@ -384,28 +386,25 @@ with tab2:
         zmin=-1,
         zmax=1,
     )
-    st.plotly_chart(style_fig(fig, height=400), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=400), width="stretch")
     st.markdown(
-        '<p class="chart-note">Korelasi tinggi antarindikator turunan (misalnya MACD dan sinyal MACD) membuat pentingnya fitur terbagi.</p>',
+        '<p class="btc-card-note">Korelasi tinggi antarindikator turunan (misalnya MACD dan sinyal MACD) membuat pentingnya fitur terbagi.</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)
 
     with st.expander("Statistik deskriptif fitur"):
-        st.dataframe(data[["Close"] + FITUR].describe().T.round(3), use_container_width=True)
+        st.dataframe(data[["Close"] + FITUR].describe().T.round(3), width="stretch")
 
 # --------------------------------------------------------------- tab model
 with tab3:
-    st.markdown("### Hasil Modeling dan Evaluation")
+    st.subheader("Hasil Modeling dan Evaluation")
     st.markdown(
         "**Konfigurasi model akhir:** `DecisionTreeClassifier(criterion='entropy', max_depth=6, "
         "min_samples_leaf=10, random_state=42)` melalui `GridSearchCV` + `TimeSeriesSplit` (5 lipatan)."
     )
 
-    # 1. Metrik evaluasi
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">1. Metrik evaluasi (kelas positif: naik)</p>', unsafe_allow_html=True)
-    st.dataframe(metrik.round(2).style.format("{:.2f}"), use_container_width=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">1. Metrik evaluasi (kelas positif: naik)</p>', unsafe_allow_html=True)
+    st.dataframe(metrik.round(2).style.format("{:.2f}"), width="stretch")
     m_long = metrik.reset_index().rename(columns={"index": "Himpunan"})
     m_long = m_long.melt(id_vars=m_long.columns[0], var_name="Metrik", value_name="Nilai (%)")
     m_long.columns = ["Himpunan", "Metrik", "Nilai (%)"]
@@ -419,18 +418,15 @@ with tab3:
         color_discrete_sequence=[C_SECONDARY, C_PRIMARY, C_ACCENT],
     )
     fig.update_traces(textposition="outside", marker_line_width=0)
-    st.plotly_chart(style_fig(fig, height=340, legend_top=True), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=340, legend_top=True), width="stretch")
     st.markdown(
-        '<p class="chart-note">Selisih performa antara data latih dan data uji mengindikasikan overfitting ringan.</p>',
+        '<p class="btc-card-note">Selisih performa antara data latih dan data uji mengindikasikan overfitting ringan.</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)
 
-    # 2 & 3. Confusion matrix & Baseline
     col1, col2 = st.columns(2)
     with col1:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        st.markdown('<p class="chart-title">2. Confusion matrix (data uji)</p>', unsafe_allow_html=True)
+        st.markdown('<div class="btc-card"><p class="btc-card-title">2. Confusion matrix (data uji)</p>', unsafe_allow_html=True)
         cm = pd.crosstab(pred["target"], pred["prediksi"]).reindex(
             index=[0, 1], columns=[0, 1], fill_value=0
         )
@@ -442,17 +438,15 @@ with tab3:
             y=["Aktual turun", "Aktual naik"],
         )
         fig.update_coloraxes(showscale=False)
-        st.plotly_chart(style_fig(fig, height=320), use_container_width=True)
+        st.plotly_chart(style_fig(fig, height=320), width="stretch")
         tn, fp, fn, tp = cm.loc[0, 0], cm.loc[0, 1], cm.loc[1, 0], cm.loc[1, 1]
         st.markdown(
-            f'<p class="chart-note">Recall naik = <strong>{tp/(tp+fn)*100:.2f}%</strong> · Recall turun = <strong>{tn/(tn+fp)*100:.2f}%</strong></p>',
+            f'<p class="btc-card-note">Recall naik = <strong>{tp/(tp+fn)*100:.2f}%</strong> · Recall turun = <strong>{tn/(tn+fp)*100:.2f}%</strong></p></div>',
             unsafe_allow_html=True,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with col2:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        st.markdown('<p class="chart-title">3. Baseline vs model (data uji)</p>', unsafe_allow_html=True)
+        st.markdown('<div class="btc-card"><p class="btc-card-title">3. Baseline vs model (data uji)</p>', unsafe_allow_html=True)
         base = (uji["target"] == latih["target"].mode()[0]).mean() * 100
         bandingan = pd.DataFrame(
             {
@@ -474,16 +468,13 @@ with tab3:
         fig.update_traces(textposition="outside", marker_line_width=0)
         fig.update_layout(showlegend=False)
         fig.update_yaxes(range=[40, 62], ticksuffix="%")
-        st.plotly_chart(style_fig(fig, height=320), use_container_width=True)
+        st.plotly_chart(style_fig(fig, height=320), width="stretch")
         st.markdown(
-            '<p class="chart-note">Selisih akurasi relatif tipis dan tidak berbeda signifikan secara statistik.</p>',
+            '<p class="btc-card-note">Selisih akurasi relatif tipis dan tidak berbeda signifikan secara statistik.</p></div>',
             unsafe_allow_html=True,
         )
-        st.markdown("</div>", unsafe_allow_html=True)
 
-    # 4. Feature importance
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">4. Tingkat kepentingan fitur</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">4. Tingkat kepentingan fitur</p>', unsafe_allow_html=True)
     fi_plot = fi.copy()
     fi_plot.index.name = "Fitur"
     fi_plot = fi_plot.reset_index()
@@ -504,19 +495,16 @@ with tab3:
         error_x=dict(type="data", array=fi_plot["Std"], color=C_ACCENT),
     )
     fig.update_layout(barmode="group", yaxis=dict(autorange="reversed"))
-    st.plotly_chart(style_fig(fig, height=380, legend_top=True), use_container_width=True)
+    st.plotly_chart(style_fig(fig, height=380, legend_top=True), width="stretch")
     st.markdown(
-        '<p class="chart-note">Impurity importance mencerminkan frekuensi pemecahan node pada data latih; permutation importance pada data uji bervariasi dengan simpangan baku yang cukup besar.</p>',
+        '<p class="btc-card-note">Impurity importance mencerminkan frekuensi pemecahan node pada data latih; permutation importance pada data uji bervariasi dengan simpangan baku yang cukup besar.</p></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)
 
     with st.expander("Tabel feature importance"):
-        st.dataframe(fi.round(4), use_container_width=True)
+        st.dataframe(fi.round(4), width="stretch")
 
-    # 5. Akurasi per blok waktu
-    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-    st.markdown('<p class="chart-title">5. Akurasi per blok waktu (data uji dibagi 4)</p>', unsafe_allow_html=True)
+    st.markdown('<div class="btc-card"><p class="btc-card-title">5. Akurasi per blok waktu (data uji dibagi 4)</p>', unsafe_allow_html=True)
     urut = pred.sort_values("Tanggal").reset_index(drop=True)
     batas = np.array_split(np.arange(len(urut)), 4)
     blok = [urut.iloc[idx] for idx in batas]
@@ -532,7 +520,7 @@ with tab3:
                 "Baseline (%)": round((b["target"] == base_label).mean() * 100, 2),
             }
         )
-    st.dataframe(pd.DataFrame(baris), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(baris), hide_index=True, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
     st.warning(
@@ -542,7 +530,7 @@ with tab3:
 
 # ------------------------------------------------------------- tab prediksi
 with tab4:
-    st.markdown("### Prediksi pada data uji")
+    st.subheader("Prediksi pada data uji")
     ada = pred.copy()
     ada["Benar?"] = np.where(ada["target"] == ada["prediksi"], "Benar", "Salah")
 
@@ -556,10 +544,9 @@ with tab4:
             pred.to_csv(index=False).encode("utf-8"),
             file_name="hasil_prediksi_uji.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
     tampil = ada[ada["Benar?"].isin(pilihan)]
-    st.dataframe(tampil, hide_index=True, use_container_width=True)
+    st.dataframe(tampil, hide_index=True, width="stretch")
     st.caption(f"Menampilkan {len(tampil):,} dari {len(ada):,} baris data uji.")
-  
