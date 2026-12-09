@@ -1,196 +1,182 @@
 """
 Dashboard Streamlit - Final Project Data Mining
-Prediksi Arah Pergerakan Harga Harian Bitcoin (Naik/Turun) dengan Decision Tree
+Prediksi arah harga harian Bitcoin (naik/turun) dengan Decision Tree.
+
+Dashboard ini hanya MENAMPILKAN hasil dari notebook (4 file CSV di folder yang sama).
+Model tidak dilatih ulang di sini, sehingga angkanya selalu sama dengan laporan.
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from plotly.subplots import make_subplots
 
-# ------------------------------------------------------------------ konfigurasi halaman
 st.set_page_config(
-    page_title="BTC Price Direction · Decision Tree",
+    page_title="Bitcoin naik atau turun? | FP Data Mining",
+    page_icon="₿",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-# ------------------------------------------------------------------ palet & styling kustom
-WARNA = {
-    "primer": "#0F172A",      # Slate 900
-    "sekunder": "#475569",    # Slate 600
-    "aksen": "#D97706",       # Amber 600 (nuansa Bitcoin)
-    "naik": "#059669",        # Emerald 600
-    "turun": "#E11D48",       # Rose 600
-    "netral": "#64748B",      # Slate 500
-    "latar_kartu": "#FFFFFF",
-    "garis": "#E2E8F0",
-}
+# ----------------------------------------------------------------------------- warna
+TINTA = "#1B2433"      # teks utama
+ABU = "#667085"        # teks sekunder
+GARIS = "#D9DEE8"      # garis tipis
+KERTAS = "#F3F5F9"     # latar halaman
+KOBALT = "#2F4BD8"     # naik / model
+AMBAR = "#E39B14"      # turun / pembanding
+PUCAT = "#EEF1F8"
 
+# ----------------------------------------------------------------------------- gaya halaman
 st.markdown(
     """
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap');
 
-    html, body, [class*="css"] {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: #0F172A;
-    }
+.stApp { background: #F3F5F9; color: #1B2433; }
+header[data-testid="stHeader"] { background: transparent; }
+#MainMenu, footer { visibility: hidden; }
+.block-container { max-width: 1040px; padding: 2.4rem 1.5rem 4rem; }
 
-    .stApp {
-        background-color: #F8FAFC;
-    }
+.judul {
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700;
+  font-size: clamp(1.8rem, 4.2vw, 2.7rem); line-height: 1.1; letter-spacing: -0.02em;
+  margin: 0 0 0.9rem; max-width: 26ch; color: #1B2433;
+}
+.pengantar {
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 1.08rem; line-height: 1.6;
+  color: #3C4658; max-width: 62ch; margin: 0 0 1.6rem;
+}
+.sub {
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.25rem;
+  letter-spacing: -0.01em; margin: 2.4rem 0 0.2rem; color: #1B2433;
+}
+.cara {
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 0.93rem; line-height: 1.55;
+  color: #667085; max-width: 70ch; margin: 0 0 0.8rem;
+}
+.cara b { color: #1B2433; font-weight: 600; }
+.vonis {
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 1.1rem; line-height: 1.6;
+  color: #1B2433; max-width: 66ch; border-left: 3px solid #2F4BD8;
+  padding: 0.15rem 0 0.15rem 1rem; margin: 0.4rem 0 1.8rem;
+}
+.catatan {
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 1rem; line-height: 1.6;
+  color: #1B2433; max-width: 68ch; border-left: 3px solid #E39B14;
+  padding: 0.15rem 0 0.15rem 1rem; margin: 1.6rem 0 0.4rem;
+}
+.hero { margin: 0.2rem 0 0.4rem; }
+.hero { overflow-x: auto; }
+.hero svg { width: 100%; min-width: 640px; height: auto; display: block; }
+.sumber {
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 0.85rem; color: #667085;
+  margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #D9DEE8; max-width: 70ch;
+}
 
-    /* Header Utama */
-    .main-header {
-        padding-bottom: 1rem;
-        border-bottom: 1px solid #E2E8F0;
-        margin-bottom: 1.5rem;
-    }
-    .main-kicker {
-        font-size: 0.78rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #D97706;
-        margin-bottom: 0.25rem;
-    }
-    .main-title {
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: #0F172A;
-        margin: 0;
-        line-height: 1.25;
-    }
-    .main-subtitle {
-        font-size: 0.92rem;
-        color: #475569;
-        margin-top: 0.35rem;
-    }
+.spek { border-collapse: collapse; width: 100%; max-width: 860px; }
+.spek td { padding: 0.55rem 0; border: 0; border-top: 1px solid #D9DEE8; vertical-align: top; background: transparent;
+  font-family: 'Source Serif 4', Georgia, serif; font-size: 0.97rem; color: #1B2433; }
+.spek td:first-child { width: 9rem; color: #667085; padding-right: 1rem; }
 
-    /* Kartu KPI */
-    .kpi-card {
-        background-color: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 1.1rem 1.25rem;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
-    .kpi-label {
-        font-size: 0.78rem;
-        font-weight: 500;
-        color: #64748B;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        margin-bottom: 0.4rem;
-    }
-    .kpi-value {
-        font-size: 1.55rem;
-        font-weight: 700;
-        color: #0F172A;
-        font-variant-numeric: tabular-nums;
-    }
-    .kpi-sub {
-        font-size: 0.8rem;
-        color: #64748B;
-        margin-top: 0.3rem;
-    }
-    .badge-neg {
-        color: #E11D48;
-        font-weight: 600;
-    }
-    .badge-pos {
-        color: #059669;
-        font-weight: 600;
-    }
+.tbl { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: right; font-weight: 600; color: #667085; padding: 0.5rem 0.6rem;
+  border: 0; border-bottom: 2px solid #1B2433; background: transparent; font-family: 'Bricolage Grotesque', sans-serif; }
+.tbl td { text-align: right; padding: 0.5rem 0.6rem; border: 0; border-bottom: 1px solid #D9DEE8; color: #1B2433; background: transparent; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl .kiri { text-align: left; }
+.tbl .plus { color: #2F4BD8; font-weight: 600; }
+.tbl .minus { color: #B7770A; font-weight: 600; }
 
-    /* Kotak Catatan / Callout */
-    .note-box {
-        background-color: #FFFFFF;
-        border-left: 3px solid #0F172A;
-        border-top: 1px solid #E2E8F0;
-        border-right: 1px solid #E2E8F0;
-        border-bottom: 1px solid #E2E8F0;
-        border-radius: 6px;
-        padding: 1rem 1.25rem;
-        margin: 1rem 0;
-        font-size: 0.9rem;
-        line-height: 1.55;
-        color: #334155;
-    }
-    .note-box.warning {
-        border-left-color: #D97706;
-        background-color: #FFFBEB;
-    }
+.proporsi { display: flex; height: 2.4rem; border-radius: 3px; overflow: hidden; margin: 0.5rem 0 0.3rem;
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 500; font-size: 0.92rem; }
+.proporsi div { display: flex; align-items: center; padding: 0 0.8rem; white-space: nowrap; }
 
-    /* Judul Seksi */
-    .section-title {
-        font-size: 1.05rem;
-        font-weight: 600;
-        color: #0F172A;
-        margin-top: 0.5rem;
-        margin-bottom: 0.25rem;
-    }
-    .section-desc {
-        font-size: 0.85rem;
-        color: #64748B;
-        margin-bottom: 0.75rem;
-    }
-
-    /* Tab Styling */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 1.5rem;
-        border-bottom: 1px solid #E2E8F0;
-    }
-    .stTabs [data-baseweb="tab"] {
-        padding-top: 0.6rem;
-        padding-bottom: 0.6rem;
-        font-weight: 500;
-        color: #64748B;
-    }
-    .stTabs [aria-selected="true"] {
-        color: #0F172A !important;
-        font-weight: 600 !important;
-    }
-
-    /* Sidebar */
-    section[data-testid="stSidebar"] {
-        background-color: #FFFFFF;
-        border-right: 1px solid #E2E8F0;
-    }
-    .sidebar-meta {
-        font-size: 0.82rem;
-        color: #475569;
-        line-height: 1.6;
-    }
-    .code-pill {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.76rem;
-        background-color: #F1F5F9;
-        padding: 0.45rem 0.65rem;
-        border-radius: 6px;
-        border: 1px solid #E2E8F0;
-        color: #1E293B;
-        display: block;
-        margin-top: 0.4rem;
-    }
-    </style>
-    """,
+.stTabs [data-baseweb="tab-list"] { gap: 2rem; border-bottom: 1px solid #D9DEE8; }
+.stTabs [data-baseweb="tab"] { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.02rem;
+  font-weight: 500; padding: 0.75rem 0; background: transparent; color: #667085; }
+.stTabs [aria-selected="true"] { color: #1B2433; font-weight: 700; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: #2F4BD8; height: 3px; }
+</style>
+""",
     unsafe_allow_html=True,
 )
 
-# ------------------------------------------------------------------ konstanta & load data
+# ----------------------------------------------------------------------------- konstanta
 BASE = Path(__file__).parent
-TANGGAL_AWAL_UJI = "2025-02-19"
-FITUR = [
-    "return_1d", "RSI_14", "MACD_pct", "MACD_signal_pct",
-    "MACD_hist_pct", "jarak_MA_7", "jarak_MA_30"
-]
+TANGGAL_AWAL_UJI = "2025-02-19"  # batas data latih | data uji (Tabel 3.4 laporan)
+FITUR = ["return_1d", "RSI_14", "MACD_pct", "MACD_signal_pct",
+         "MACD_hist_pct", "jarak_MA_7", "jarak_MA_30"]
+
+# Angka uji signifikansi dari Bab III laporan (uji binomial dua sisi, Clopper-Pearson)
+IK_BAWAH, IK_ATAS = 47.7, 55.6
+P_BASELINE, P_ACAK = 0.237, 0.430
+
+BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
 
+# ----------------------------------------------------------------------------- pembantu
+def tgl(t):
+    t = pd.Timestamp(t)
+    return f"{t.day} {BULAN[t.month - 1]} {t.year}"
+
+
+def koma(x, d=2):
+    return f"{x:,.{d}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def ribu(n):
+    return f"{int(n):,}".replace(",", ".")
+
+
+def html(s):
+    """Rapatkan HTML jadi satu baris supaya tidak terbaca sebagai blok kode oleh markdown."""
+    st.markdown(" ".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
+
+
+def bagian(judul, cara=None):
+    html(f'<div class="sub">{judul}</div>')
+    if cara:
+        html(f'<div class="cara"><b>Cara membaca.</b> {cara}</div>')
+
+
+def tabel(df, kolom_kiri=()):
+    kepala = "".join(f"<th{' class=kiri' if i in kolom_kiri else ''}>{c}</th>" for i, c in enumerate(df.columns))
+    baris = ""
+    for r in df.itertuples(index=False):
+        sel = ""
+        for i, v in enumerate(r):
+            kelas = " class=kiri" if i in kolom_kiri else ""
+            sel += f"<td{kelas}>{v}</td>"
+        baris += f"<tr>{sel}</tr>"
+    html(f'<table class="tbl"><thead><tr>{kepala}</tr></thead><tbody>{baris}</tbody></table>')
+
+
+def gaya(fig, tinggi=340, legenda=False):
+    fig.update_layout(
+        height=tinggi,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Source Serif 4, Georgia, serif", size=13, color=TINTA),
+        margin=dict(l=12, r=16, t=28, b=12),
+        showlegend=legenda,
+        hoverlabel=dict(bgcolor="white", font=dict(color=TINTA, size=13), bordercolor=GARIS),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+    )
+    fig.update_xaxes(showgrid=False, linecolor=GARIS, tickfont=dict(color=ABU), zeroline=False, automargin=True)
+    fig.update_yaxes(gridcolor="#E3E7EF", zeroline=False, linecolor="rgba(0,0,0,0)", tickfont=dict(color=ABU), automargin=True)
+    return fig
+
+
+def tampil(fig):
+    st.plotly_chart(fig, theme=None, config={"displayModeBar": False})
+
+
+# ----------------------------------------------------------------------------- muat data
 def cari_file(nama):
+    """Cari CSV di folder app.py. Tetap ketemu walau namanya bertambah angka, misal 'metrik_evaluasi (1).csv'."""
     persis = BASE / f"{nama}.csv"
     if persis.exists():
         return persis
@@ -209,496 +195,312 @@ def muat_data():
     return data, pred, metrik, fi
 
 
-def terapkan_tema_plotly(fig, tinggi=360, legenda_atas=True):
-    fig.update_layout(
-        height=tinggi,
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="#FFFFFF",
-        font=dict(family="Inter, sans-serif", size=12, color="#334155"),
-        margin=dict(l=16, r=16, t=28, b=16),
-        xaxis=dict(
-            showgrid=False,
-            linecolor="#CBD5E1",
-            tickfont=dict(color="#64748B"),
-        ),
-        yaxis=dict(
-            gridcolor="#F1F5F9",
-            zerolinecolor="#E2E8F0",
-            tickfont=dict(color="#64748B"),
-        ),
-    )
-    if legenda_atas:
-        fig.update_layout(
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=1,
-                title=None,
-            )
-        )
-    return fig
-
-
 try:
     data, pred, metrik, fi = muat_data()
 except FileNotFoundError as e:
-    st.error(f"File tidak ditemukan: {e.filename}. Pastikan keempat file CSV berada satu folder dengan app.py.")
+    st.error(f"File {e.filename} tidak ditemukan. Taruh keempat file CSV hasil notebook di folder yang sama dengan app.py.")
     st.stop()
 
 latih = data[data["Tanggal"] < TANGGAL_AWAL_UJI]
 uji = data[data["Tanggal"] >= TANGGAL_AWAL_UJI]
 
-# ------------------------------------------------------------------ sidebar metadata
-with st.sidebar:
-    st.markdown("### Spesifikasi Eksperimen")
-    st.markdown(
-        f"""
-        <div class="sidebar-meta">
-            <strong>Metodologi:</strong> CRISP-DM<br>
-            <strong>Tugas:</strong> Klasifikasi Biner (H+1)<br>
-            <strong>Pembagian Data:</strong> Kronologis 80:20<br>
-            <strong>Batas Uji:</strong> {pd.Timestamp(TANGGAL_AWAL_UJI):%d %b %Y}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.divider()
-    st.markdown("**Rentang Observasi**")
-    st.markdown(
-        f"""
-        <div class="sidebar-meta">
-            • <strong>Keseluruhan:</strong> {data['Tanggal'].min():%d %b %Y} – {data['Tanggal'].max():%d %b %Y}<br>
-            • <strong>Data Latih:</strong> {latih['Tanggal'].min():%d %b %Y} – {latih['Tanggal'].max():%d %b %Y}<br>
-            • <strong>Data Uji:</strong> {uji['Tanggal'].min():%d %b %Y} – {uji['Tanggal'].max():%d %b %Y}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.divider()
-    st.markdown("**Hyperparameter Terpilih**")
-    st.markdown(
-        """
-        <span class="code-pill">
-        DecisionTreeClassifier(<br>
-        &nbsp;&nbsp;criterion='entropy',<br>
-        &nbsp;&nbsp;max_depth=6,<br>
-        &nbsp;&nbsp;min_samples_leaf=10,<br>
-        &nbsp;&nbsp;random_state=42<br>
-        )
-        </span>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.caption("Hasil GridSearchCV dengan TimeSeriesSplit (5 lipatan).")
+acc_uji = float(metrik.loc["Uji", "Accuracy"])
+label_baseline = latih["target"].mode()[0]
+acc_baseline = float((uji["target"] == label_baseline).mean() * 100)
+selisih = acc_uji - acc_baseline
 
-# ------------------------------------------------------------------ header utama
-st.markdown(
+cm = pd.crosstab(pred["target"], pred["prediksi"]).reindex(index=[0, 1], columns=[0, 1], fill_value=0)
+tn, fp, fn, tp = int(cm.loc[0, 0]), int(cm.loc[0, 1]), int(cm.loc[1, 0]), int(cm.loc[1, 1])
+
+
+# ----------------------------------------------------------------------------- gambar utama (SVG)
+def gambar_utama(acc, base, lo, hi):
+    a0, a1 = 44, 58
+    x0, x1 = 36, 884
+
+    def x(v):
+        return x0 + (v - a0) / (a1 - a0) * (x1 - x0)
+
+    f = "font-family=\"Source Serif 4, Georgia, serif\""
+    ticks = ""
+    for v in range(a0, a1 + 1, 2):
+        ticks += (f'<line x1="{x(v):.1f}" x2="{x(v):.1f}" y1="115" y2="121" stroke="{ABU}"/>'
+                  f'<text x="{x(v):.1f}" y="139" text-anchor="middle" font-size="13" fill="{ABU}" {f}>{v}%</text>')
+    return f"""
+    <div class="hero"><svg viewBox="0 0 920 150" role="img"
+      aria-label="Akurasi model {koma(acc)} persen berada di antara {koma(lo, 1)} dan {koma(hi, 1)} persen, mencakup tebakan acak 50 persen dan baseline {koma(base)} persen">
+      <line x1="{x0}" x2="{x1}" y1="115" y2="115" stroke="{ABU}"/>
+      {ticks}
+      <rect x="{x(lo):.1f}" y="58" width="{x(hi) - x(lo):.1f}" height="24" rx="12" fill="{KOBALT}" fill-opacity="0.14"/>
+      <line x1="{x(lo):.1f}" x2="{x(lo):.1f}" y1="56" y2="84" stroke="{KOBALT}" stroke-width="2"/>
+      <line x1="{x(hi):.1f}" x2="{x(hi):.1f}" y1="56" y2="84" stroke="{KOBALT}" stroke-width="2"/>
+      <text x="{x(lo):.1f}" y="48" text-anchor="middle" font-size="13" fill="{KOBALT}" {f}>{koma(lo, 1)}%</text>
+      <text x="{x(hi):.1f}" y="48" text-anchor="middle" font-size="13" fill="{KOBALT}" {f}>{koma(hi, 1)}%</text>
+      <line x1="{x(50):.1f}" x2="{x(50):.1f}" y1="34" y2="112" stroke="{TINTA}" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <text x="{x(50):.1f}" y="24" text-anchor="middle" font-size="14" font-weight="600" fill="{TINTA}" {f}>tebakan acak 50%</text>
+      <circle cx="{x(base):.1f}" cy="70" r="6" fill="{KERTAS}" stroke="{ABU}" stroke-width="2.5"/>
+      <text x="{x(base) + 4:.1f}" y="102" text-anchor="end" font-size="14" fill="{ABU}" {f}>baseline {koma(base)}%</text>
+      <circle cx="{x(acc):.1f}" cy="70" r="10" fill="{KOBALT}" stroke="{KERTAS}" stroke-width="3"/>
+      <text x="{x(acc):.1f}" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="{KOBALT}" {f}>model {koma(acc)}%</text>
+    </svg></div>
     """
-    <div class="main-header">
-        <div class="main-kicker">Final Project Data Mining · Klasifikasi Deret Waktu</div>
-        <h1 class="main-title">Prediksi Arah Pergerakan Harga Harian Bitcoin</h1>
-        <div class="main-subtitle">
-            Evaluasi algoritma Decision Tree menggunakan 7 indikator teknikal harian (Return, RSI-14, MACD, dan deviasi Moving Average).
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "Ringkasan Eksekutif",
-    "Eksplorasi Data (EDA)",
-    "Evaluasi Model",
-    "Log Prediksi Uji",
-])
 
-# ------------------------------------------------------------------ TAB 1: RINGKASAN
+# ----------------------------------------------------------------------------- kepala halaman
+html(f"""
+<div class="judul">Bitcoin besok naik atau turun? Modelnya belum terbukti lebih baik dari tebakan acak.</div>
+<div class="pengantar">Decision Tree dengan tujuh indikator teknikal harian, diuji pada {ribu(len(uji))} hari
+({tgl(uji['Tanggal'].min())} sampai {tgl(uji['Tanggal'].max())}) yang belum pernah dilihat model saat belajar.</div>
+""")
+
+tab1, tab2, tab3, tab4 = st.tabs(["Ringkasan", "Data", "Model", "Prediksi harian"])
+
+# ============================================================================= RINGKASAN
 with tab1:
-    acc_uji = metrik.loc["Uji", "Accuracy"]
-    baseline = latih["target"].mode()[0]
-    baseline_acc = (uji["target"] == baseline).mean() * 100
-    selisih = acc_uji - baseline_acc
-    warna_selisih = "badge-pos" if selisih >= 0 else "badge-neg"
+    st.markdown(f"<div class='sub' style='margin-top:1.2rem'>Akurasi pada data uji</div>", unsafe_allow_html=True)
+    html(f'<div class="cara">Titik biru adalah akurasi model. Pita biru muda adalah selang kepercayaan 95%: '
+         f'nilai sebenarnya bisa berada di mana pun di dalam pita itu. Pita tersebut memuat garis tebakan acak dan baseline.</div>')
+    html(gambar_utama(acc_uji, acc_baseline, IK_BAWAH, IK_ATAS))
+    html(f"""
+    <div class="vonis">Model benar pada {koma(acc_uji)}% hari uji, {koma(selisih)} poin di atas baseline
+    (selalu menebak kelas mayoritas data latih, {koma(acc_baseline)}%). Selisih sekecil itu masih mungkin kebetulan:
+    p = {koma(P_BASELINE, 2)} terhadap baseline dan p = {koma(P_ACAK, 2)} terhadap tebakan acak. Artinya, indikator teknikal
+    harian saja belum cukup untuk menebak arah harga Bitcoin besok.</div>
+    """)
 
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown(
-            f"""
-            <div class="kpi-card">
-                <div class="kpi-label">Total Sampel Harian</div>
-                <div class="kpi-value">{len(data):,}</div>
-                <div class="kpi-sub">Observasi siap pemodelan</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            f"""
-            <div class="kpi-card">
-                <div class="kpi-label">Proporsi Latih / Uji</div>
-                <div class="kpi-value">{len(latih):,} / {len(uji):,}</div>
-                <div class="kpi-sub">Tanpa pengacakan (no leakage)</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c3:
-        st.markdown(
-            f"""
-            <div class="kpi-card">
-                <div class="kpi-label">Akurasi Data Uji</div>
-                <div class="kpi-value">{acc_uji:.2f}%</div>
-                <div class="kpi-sub">IK 95%: 47,7% – 55,6%</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c4:
-        st.markdown(
-            f"""
-            <div class="kpi-card">
-                <div class="kpi-label">Akurasi Baseline</div>
-                <div class="kpi-value">{baseline_acc:.2f}%</div>
-                <div class="kpi-sub">Selisih model: <span class="{warna_selisih}">{selisih:+.2f} poin</span></div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    bagian("Bahan dan pengaturan")
+    html(f"""
+    <table class="spek">
+      <tr><td>Sumber data</td><td>Investing.com, data historis harian Bitcoin, diunduh 25 November 2026</td></tr>
+      <tr><td>Data siap model</td><td>{ribu(len(data))} hari, {tgl(data['Tanggal'].min())} sampai {tgl(data['Tanggal'].max())}</td></tr>
+      <tr><td>Data latih</td><td>{ribu(len(latih))} hari, {tgl(latih['Tanggal'].min())} sampai {tgl(latih['Tanggal'].max())}</td></tr>
+      <tr><td>Data uji</td><td>{ribu(len(uji))} hari, {tgl(uji['Tanggal'].min())} sampai {tgl(uji['Tanggal'].max())}. Dibagi berurutan waktu, tidak diacak.</td></tr>
+      <tr><td>Fitur</td><td>Return harian, RSI 14 hari, tiga turunan MACD, jarak harga ke rata-rata 7 hari dan 30 hari</td></tr>
+      <tr><td>Label</td><td>1 bila harga penutupan besok lebih tinggi dari hari ini, 0 bila turun atau tetap</td></tr>
+      <tr><td>Model</td><td>Decision Tree (entropy, kedalaman maksimal 6, minimal 10 hari per daun), hasil GridSearchCV dengan TimeSeriesSplit 5 lipatan</td></tr>
+    </table>
+    """)
 
-    st.markdown(
-        """
-        <div class="note-box">
-            <strong>Temuan Utama:</strong> Model Decision Tree dilatih untuk mengklasifikasikan apakah harga penutupan Bitcoin besok akan <strong>naik (1)</strong> atau <strong>turun/tetap (0)</strong>. 
-            Pada himpunan uji, performa model tidak berbeda secara signifikan dibandingkan tebakan kelas mayoritas (<em>baseline</em>), dengan nilai uji binomial <strong>p = 0,24</strong>. 
-            Hal ini mengonfirmasi bahwa fluktuasi harga harian Bitcoin memiliki rasio <em>noise</em> tinggi dan sulit diprediksi hanya dari indikator teknikal historis.
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    bagian("Harga penutupan dan pembagian data",
+           "Bagian berwarna di kanan adalah periode uji. Model hanya belajar dari harga sebelum garis putus-putus.")
+    fig = go.Figure(go.Scatter(x=data["Tanggal"], y=data["Close"], mode="lines",
+                               line=dict(color=TINTA, width=1.4), name="Harga penutupan",
+                               hovertemplate="%{x|%d %b %Y}<br>US$ %{y:,.0f}<extra></extra>"))
+    fig.add_vrect(x0=pd.Timestamp(TANGGAL_AWAL_UJI), x1=data["Tanggal"].max(),
+                  fillcolor=KOBALT, opacity=0.08, line_width=0, layer="below")
+    fig.add_vline(x=pd.Timestamp(TANGGAL_AWAL_UJI), line_dash="dash", line_color=KOBALT)
+    fig.add_annotation(x=pd.Timestamp(TANGGAL_AWAL_UJI), y=1, yref="paper", text="  periode uji",
+                       showarrow=False, xanchor="left", yanchor="top", font=dict(color=KOBALT, size=13))
+    fig.update_yaxes(title="US$")
+    tampil(gaya(fig, 320))
 
-    # Ringkasan visual cepat: Kurva harga + Komposisi target
-    col_kiri, col_kanan = st.columns([2.2, 1])
-    with col_kiri:
-        st.markdown('<div class="section-title">Lintasan Harga Penutupan & Batas Pemisahan Data</div>', unsafe_allow_html=True)
-        fig_ringkas = px.line(data, x="Tanggal", y="Close", labels={"Close": "Harga (USD)", "Tanggal": ""})
-        fig_ringkas.update_traces(line=dict(color=WARNA["primer"], width=1.6))
-        fig_ringkas.add_vrect(
-            x0=pd.Timestamp(TANGGAL_AWAL_UJI),
-            x1=data["Tanggal"].max(),
-            fillcolor=WARNA["aksen"],
-            opacity=0.08,
-            layer="below",
-            line_width=0,
-        )
-        fig_ringkas.add_vline(x=pd.Timestamp(TANGGAL_AWAL_UJI), line_dash="dot", line_color=WARNA["aksen"])
-        fig_ringkas.add_annotation(
-            x=pd.Timestamp(TANGGAL_AWAL_UJI),
-            y=0.95,
-            yref="paper",
-            text=" Periode Uji (20%)",
-            showarrow=False,
-            xanchor="left",
-            font=dict(color=WARNA["aksen"], size=11, weight="bold"),
-        )
-        fig_ringkas.update_layout(hovermode="x unified")
-        st.plotly_chart(terapkan_tema_plotly(fig_ringkas, tinggi=320, legenda_atas=False), use_container_width=True)
+    bagian("Seimbang antara hari naik dan hari turun",
+           "Proporsi dua label hampir sama, sehingga akurasi masih layak dipakai sebagai salah satu metrik.")
+    p_naik = data["target"].mean() * 100
+    html(f"""
+    <div class="proporsi">
+      <div style="width:{p_naik:.2f}%;background:{KOBALT};color:white">Naik {koma(p_naik)}%</div>
+      <div style="width:{100 - p_naik:.2f}%;background:{AMBAR};color:{TINTA}">Turun atau tetap {koma(100 - p_naik)}%</div>
+    </div>
+    """)
 
-    with col_kanan:
-        st.markdown('<div class="section-title">Keseimbangan Kelas Target</div>', unsafe_allow_html=True)
-        label_df = data["target"].map({1: "Naik (1)", 0: "Turun / Tetap (0)"}).value_counts().reset_index()
-        label_df.columns = ["Kelas", "Jumlah"]
-        fig_donut = px.pie(
-            label_df,
-            names="Kelas",
-            values="Jumlah",
-            hole=0.58,
-            color="Kelas",
-            color_discrete_map={"Naik (1)": WARNA["naik"], "Turun / Tetap (0)": WARNA["turun"]},
-        )
-        fig_donut.update_traces(textinfo="percent+label", textposition="outside")
-        fig_donut.update_layout(showlegend=False)
-        st.plotly_chart(terapkan_tema_plotly(fig_donut, tinggi=320, legenda_atas=False), use_container_width=True)
-
-
-# ------------------------------------------------------------------ TAB 2: EDA
+# ============================================================================= DATA
 with tab2:
-    col_head, col_ctrl = st.columns([3, 1])
-    with col_head:
-        st.markdown('<div class="section-title">1. Riwayat Harga Penutupan Bitcoin (USD)</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Perbandingan tren jangka panjang pada skala linear dan logaritmik.</div>', unsafe_allow_html=True)
-    with col_ctrl:
-        skala = st.radio("Skala Sumbu Y", ["Linear", "Logaritmik"], horizontal=True)
+    html("<div class='sub' style='margin-top:1.2rem'>Harga penutupan Bitcoin</div>")
+    html('<div class="cara"><b>Cara membaca.</b> Pada skala biasa, lonjakan terbaru menenggelamkan pergerakan lama. '
+         'Skala logaritmik menampilkan perubahan persentase yang sama dengan jarak yang sama.</div>')
+    log = st.toggle("Skala logaritmik", value=False)
+    fig = go.Figure(go.Scatter(x=data["Tanggal"], y=data["Close"], mode="lines",
+                               line=dict(color=TINTA, width=1.4),
+                               hovertemplate="%{x|%d %b %Y}<br>US$ %{y:,.0f}<extra></extra>"))
+    fig.add_vline(x=pd.Timestamp(TANGGAL_AWAL_UJI), line_dash="dash", line_color=KOBALT)
+    fig.add_annotation(x=pd.Timestamp(TANGGAL_AWAL_UJI), y=1, yref="paper", text="  awal data uji",
+                       showarrow=False, xanchor="left", yanchor="top", font=dict(color=KOBALT, size=13))
+    if log:
+        fig.update_yaxes(type="log")
+    fig.update_yaxes(title="US$")
+    tampil(gaya(fig, 340))
 
-    fig_harga = px.line(data, x="Tanggal", y="Close", labels={"Close": "Harga Penutupan (USD)", "Tanggal": ""})
-    fig_harga.update_traces(line=dict(color=WARNA["primer"], width=1.6))
-    fig_harga.add_vline(x=pd.Timestamp(TANGGAL_AWAL_UJI), line_dash="dash", line_color=WARNA["turun"])
-    fig_harga.add_annotation(
-        x=pd.Timestamp(TANGGAL_AWAL_UJI),
-        y=1,
-        yref="paper",
-        text=" Batas Data Uji",
-        showarrow=False,
-        xanchor="left",
-        font=dict(color=WARNA["turun"], size=11),
-    )
-    if skala == "Logaritmik":
-        fig_harga.update_yaxes(type="log")
-    fig_harga.update_layout(hovermode="x unified")
-    st.plotly_chart(terapkan_tema_plotly(fig_harga, tinggi=350, legenda_atas=False), use_container_width=True)
-
-    st.divider()
-
-    col_a, col_b = st.columns(2)
-    with col_a:
-        st.markdown('<div class="section-title">2. Proporsi Hari Naik per Tahun</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Garis putus-putus menandai ambang 50% (peluang acak).</div>', unsafe_allow_html=True)
-        per_tahun = (data.groupby(data["Tanggal"].dt.year)["target"].mean() * 100).reset_index()
-        per_tahun.columns = ["Tahun", "Persen naik"]
-        per_tahun["Warna"] = np.where(per_tahun["Persen naik"] >= 50, "Dominan Naik", "Dominan Turun")
-        fig_thn = px.bar(
-            per_tahun,
-            x="Tahun",
-            y="Persen naik",
-            text=per_tahun["Persen naik"].round(1).astype(str) + "%",
-            color="Warna",
-            color_discrete_map={"Dominan Naik": WARNA["naik"], "Dominan Turun": WARNA["netral"]},
-        )
-        fig_thn.add_hline(y=50, line_dash="dash", line_color=WARNA["primer"])
-        fig_thn.update_yaxes(range=[0, 72], title="Hari Naik (%)")
-        fig_thn.update_traces(textposition="outside")
-        fig_thn.update_layout(showlegend=False)
-        st.plotly_chart(terapkan_tema_plotly(fig_thn, tinggi=340, legenda_atas=False), use_container_width=True)
-
-    with col_b:
+    k1, k2 = st.columns(2, gap="large")
+    with k1:
+        bagian("Persentase hari naik per tahun",
+               "Garis putus-putus adalah 50%. Biru berarti lebih banyak hari naik, kuning berarti lebih banyak hari turun. "
+               "Proporsinya bergeser dari tahun ke tahun, jadi pola lama belum tentu berlaku lagi.")
+        pt = (data.groupby(data["Tanggal"].dt.year)["target"].mean() * 100).reset_index()
+        pt.columns = ["Tahun", "Persen"]
+        fig = go.Figure(go.Bar(x=pt["Tahun"].astype(str), y=pt["Persen"],
+                               marker_color=[KOBALT if v >= 50 else AMBAR for v in pt["Persen"]],
+                               text=[koma(v, 1) for v in pt["Persen"]], textposition="outside",
+                               hovertemplate="%{x}: %{y:.1f}%<extra></extra>"))
+        fig.add_hline(y=50, line_dash="dash", line_color=TINTA)
+        fig.update_yaxes(range=[0, 70], ticksuffix="%")
+        tampil(gaya(fig, 330))
+    with k2:
         ac = data["return_1d"].autocorr(lag=1)
-        st.markdown('<div class="section-title">3. Sebaran Return Harian (%)</div>', unsafe_allow_html=True)
-        st.markdown(
-            f'<div class="section-desc">Autokorelasi lag-1 = <strong>{ac:.3f}</strong> (arah hari ini nyaris tidak berkorelasi dengan besok).</div>',
-            unsafe_allow_html=True,
-        )
-        fig_ret = px.histogram(
-            data,
-            x="return_1d",
-            nbins=75,
-            labels={"return_1d": "Return Harian (%)", "count": "Frekuensi"},
-            color_discrete_sequence=[WARNA["primer"]],
-        )
-        fig_ret.add_vline(x=0, line_dash="dot", line_color=WARNA["aksen"])
-        st.plotly_chart(terapkan_tema_plotly(fig_ret, tinggi=340, legenda_atas=False), use_container_width=True)
+        bagian("Sebaran return harian",
+               f"Sebagian besar hari bergerak kecil, tetapi ada hari ekstrem (terburuk {koma(data['return_1d'].min(), 1)}%, "
+               f"terbaik +{koma(data['return_1d'].max(), 1)}%). Sumbu dipotong di ±15% agar bentuk utamanya terlihat. "
+               f"Korelasi return hari ini dengan kemarin hanya {koma(ac, 3)}, jadi arah kemarin hampir tidak memberi petunjuk.")
+        fig = go.Figure(go.Histogram(x=data["return_1d"], nbinsx=80, marker_color=ABU,
+                                     hovertemplate="return %{x}%<br>%{y} hari<extra></extra>"))
+        fig.add_vline(x=0, line_dash="dot", line_color=KOBALT)
+        fig.update_xaxes(title="return harian (%)", range=[-15, 15])
+        fig.update_yaxes(title="jumlah hari")
+        tampil(gaya(fig, 330))
 
-    st.divider()
-
-    col_c, col_d = st.columns([1, 1.15])
-    with col_c:
-        st.markdown('<div class="section-title">4. Sebaran Fitur Berdasarkan Label</div>', unsafe_allow_html=True)
-        fitur_pilih = st.selectbox("Pilih Indikator Teknikal", FITUR, label_visibility="collapsed")
-        tmp = data.assign(Label=data["target"].map({1: "Naik (1)", 0: "Turun/Tetap (0)"}))
-        fig_box = px.box(
-            tmp,
-            x="Label",
-            y=fitur_pilih,
-            color="Label",
-            points=False,
-            color_discrete_map={"Naik (1)": WARNA["naik"], "Turun/Tetap (0)": WARNA["turun"]},
-        )
-        fig_box.update_layout(showlegend=False, xaxis_title="")
-        st.plotly_chart(terapkan_tema_plotly(fig_box, tinggi=360, legenda_atas=False), use_container_width=True)
-        st.caption("Tumpang tindih antar-kuartil menunjukkan pemisahan linear yang lemah pada fitur tunggal.")
-
-    with col_d:
-        st.markdown('<div class="section-title">5. Matriks Korelasi Fitur (Data Latih)</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Korelasi tinggi antar-indikator MACD memecah bobot <em>feature importance</em>.</div>', unsafe_allow_html=True)
+    k3, k4 = st.columns(2, gap="large")
+    with k3:
+        bagian("Sebaran fitur menurut label",
+               "Bila kotak biru dan kuning hampir menumpuk, fitur itu sulit membedakan hari naik dari hari turun. Nilai ekstrem (0,5% terbawah dan teratas) tidak ditampilkan.")
+        pilih = st.selectbox("Pilih fitur", FITUR, label_visibility="collapsed")
+        fig = go.Figure()
+        for nilai, nama, warna in [(1, "Naik", KOBALT), (0, "Turun atau tetap", AMBAR)]:
+            fig.add_trace(go.Box(y=data.loc[data["target"] == nilai, pilih], name=nama,
+                                 marker_color=warna, line=dict(color=warna), boxpoints=False))
+        lo_, hi_ = data[pilih].quantile([0.005, 0.995])
+        fig.update_yaxes(title=pilih, range=[lo_, hi_])
+        tampil(gaya(fig, 330))
+    with k4:
+        bagian("Korelasi antarfitur (data latih)",
+               "Biru berarti bergerak searah, kuning berlawanan. Fitur MACD saling berkorelasi tinggi, sehingga "
+               "tingkat kepentingannya terbagi di antara mereka.")
         kor = latih[FITUR].corr().round(2)
-        fig_kor = px.imshow(
-            kor,
-            text_auto=True,
-            color_continuous_scale="RdBu_r",
-            zmin=-1,
-            zmax=1,
-            aspect="auto",
-        )
-        fig_kor.update_coloraxes(showscale=False)
-        st.plotly_chart(terapkan_tema_plotly(fig_kor, tinggi=360, legenda_atas=False), use_container_width=True)
+        fig = go.Figure(go.Heatmap(z=kor.values, x=FITUR, y=FITUR, zmin=-1, zmax=1,
+                                   colorscale=[[0, AMBAR], [0.5, "#F7F8FB"], [1, KOBALT]],
+                                   text=kor.values, texttemplate="%{text:.2f}", textfont=dict(size=11),
+                                   showscale=False, xgap=2, ygap=2))
+        fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
+        fig.update_xaxes(tickangle=-40)
+        tampil(gaya(fig, 360))
 
-    with st.expander("Lihat Tabel Statistik Deskriptif Fitur"):
-        st.dataframe(data[["Close"] + FITUR].describe().T.round(3), use_container_width=True)
+    with st.expander("Statistik deskriptif fitur"):
+        d = data[["Close"] + FITUR].describe().T.reset_index()
+        d.columns = ["Variabel", "Jumlah", "Rata-rata", "Simpangan baku", "Min", "Q1", "Median", "Q3", "Maks"]
+        d["Jumlah"] = d["Jumlah"].map(lambda v: ribu(v))
+        for c in d.columns[2:]:
+            d[c] = d[c].map(lambda v: koma(v, 2))
+        tabel(d)
 
-
-# ------------------------------------------------------------------ TAB 3: EVALUASI MODEL
+# ============================================================================= MODEL
 with tab3:
-    st.markdown('<div class="section-title">1. Perbandingan Metrik Evaluasi (Latih vs Uji)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-desc">Kelas positif adalah pergerakan Naik (1). Selisih akurasi mengindikasikan overfitting ringan.</div>', unsafe_allow_html=True)
+    html("<div class='sub' style='margin-top:1.2rem'>Metrik pada data latih dan data uji</div>")
+    html('<div class="cara"><b>Cara membaca.</b> Kelas yang dicari adalah hari naik. Jarak antara titik abu-abu (data latih) '
+         'dan titik biru (data uji) menunjukkan seberapa banyak model menghafal. Makin jauh jaraknya, makin besar overfitting.</div>')
+    kolom = list(metrik.columns)
+    lat = [float(metrik.loc["Latih", k]) for k in kolom]
+    ujm = [float(metrik.loc["Uji", k]) for k in kolom]
+    fig = go.Figure()
+    for k, a, b in zip(kolom, lat, ujm):
+        fig.add_trace(go.Scatter(x=[a, b], y=[k, k], mode="lines", line=dict(color=GARIS, width=5),
+                                 showlegend=False, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=lat, y=kolom, mode="markers+text", name="Data latih",
+                             marker=dict(size=14, color=ABU), text=[koma(v) for v in lat],
+                             textposition=["middle right" if a > b else "middle left" for a, b in zip(lat, ujm)]))
+    fig.add_trace(go.Scatter(x=ujm, y=kolom, mode="markers+text", name="Data uji",
+                             marker=dict(size=14, color=KOBALT), text=[koma(v) for v in ujm],
+                             textposition=["middle left" if a > b else "middle right" for a, b in zip(lat, ujm)]))
+    fig.update_xaxes(range=[22, 74], ticksuffix="%", showgrid=True, gridcolor="#E3E7EF")
+    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
+    tampil(gaya(fig, 290, legenda=True))
 
-    col_tbl, col_bar = st.columns([1, 1.4])
-    with col_tbl:
-        st.dataframe(metrik.round(2).style.format("{:.2f}%"), use_container_width=True)
-        st.caption(
-            "Model cenderung konservatif dalam memprediksi kenaikan, sehingga nilai Recall pada kelas naik jauh lebih rendah dibanding presisinya."
-        )
+    c1, c2 = st.columns([1.1, 1], gap="large")
+    with c1:
+        bagian("Tebakan benar dan salah pada data uji")
+        fig = go.Figure(go.Heatmap(z=cm.values, x=["Ditebak turun", "Ditebak naik"],
+                                   y=["Sebenarnya turun", "Sebenarnya naik"],
+                                   colorscale=[[0, PUCAT], [1, KOBALT]], showscale=False, xgap=4, ygap=4,
+                                   hovertemplate="%{y}, %{x}: %{z} hari<extra></extra>"))
+        puncak = cm.values.max()
+        for i, nama_y in enumerate(["Sebenarnya turun", "Sebenarnya naik"]):
+            for j, nama_x in enumerate(["Ditebak turun", "Ditebak naik"]):
+                v = int(cm.values[i][j])
+                fig.add_annotation(x=nama_x, y=nama_y, text=f"<b>{v}</b>", showarrow=False,
+                                   font=dict(size=26, color="white" if v > puncak * 0.55 else TINTA))
+        fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
+        fig.update_xaxes(side="top")
+        tampil(gaya(fig, 330))
+    with c2:
+        bagian("Artinya")
+        share_naik = (tp + fp) / len(pred) * 100
+        html(f"""
+        <div class="cara" style="margin-top:0.4rem">Diagonal (kiri atas dan kanan bawah) adalah tebakan yang benar.
+        Dari <b>{tp + fn}</b> hari yang benar-benar naik, model hanya menangkap <b>{tp}</b>
+        (recall {koma(tp / (tp + fn) * 100)}%). Dari <b>{tn + fp}</b> hari turun, model menangkap <b>{tn}</b>
+        (recall {koma(tn / (tn + fp) * 100)}%).<br><br>
+        Model hanya menebak naik pada {koma(share_naik, 1)}% hari, padahal hari naik sekitar setengahnya.
+        Karena itu akurasi saja menyembunyikan kelemahan ini.</div>
+        """)
 
-    with col_bar:
-        m_long = metrik.reset_index().rename(columns={"index": "Himpunan"})
-        m_long = m_long.melt(id_vars=m_long.columns[0], var_name="Metrik", value_name="Nilai (%)")
-        m_long.columns = ["Himpunan", "Metrik", "Nilai (%)"]
-        fig_met = px.bar(
-            m_long,
-            x="Metrik",
-            y="Nilai (%)",
-            color="Himpunan",
-            barmode="group",
-            text=m_long["Nilai (%)"].round(1),
-            color_discrete_map={"Latih": WARNA["netral"], "Uji": WARNA["primer"]},
-        )
-        fig_met.update_traces(textposition="outside")
-        fig_met.update_yaxes(range=[0, 80])
-        st.plotly_chart(terapkan_tema_plotly(fig_met, tinggi=300), use_container_width=True)
+    bagian("Fitur yang dipakai model",
+           "Panel kiri menunjukkan fitur mana yang paling sering dipakai pohon saat belajar. Panel kanan menunjukkan seberapa "
+           "turun akurasi pada data uji bila nilai fitur itu diacak. Garis tipis adalah simpangan baku. Karena simpangan baku "
+           "sebanding dengan nilainya, urutan di panel kanan tidak stabil.")
+    fs = fi.sort_values("Impurity importance", ascending=True)
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.05,
+                        subplot_titles=("Dipakai pohon (%, data latih)", "Penurunan akurasi bila diacak (poin, data uji)"))
+    fig.add_trace(go.Bar(y=fs.index, x=fs["Impurity importance"] * 100, orientation="h", marker_color=KOBALT,
+                         text=[koma(v * 100, 1) for v in fs["Impurity importance"]], textposition="outside",
+                         cliponaxis=False), 1, 1)
+    fig.add_trace(go.Bar(y=fs.index, x=fs["Permutation (poin akurasi)"], orientation="h", marker_color=AMBAR,
+                         error_x=dict(type="data", array=fs["Std"], color=ABU, thickness=1.3)), 1, 2)
+    fig.update_xaxes(showgrid=True, gridcolor="#E3E7EF")
+    fig.update_xaxes(range=[0, 40], row=1, col=1)
+    fig.update_yaxes(gridcolor="rgba(0,0,0,0)")
+    fig.update_annotations(font=dict(size=13, color=ABU))
+    tampil(gaya(fig, 370))
 
-    st.divider()
+    bagian("Konsistensi di empat periode uji",
+           "Data uji dibagi empat blok berurutan. Model tidak selalu mengalahkan baseline, dan tiap blok hanya sekitar 160 hari, "
+           "sehingga selisih per blok tidak bisa dibaca sebagai keunggulan.")
+    urut = pred.sort_values("Tanggal").reset_index(drop=True)
+    baris = []
+    for i, idx in enumerate(np.array_split(np.arange(len(urut)), 4), 1):
+        b = urut.iloc[idx]
+        am = (b["target"] == b["prediksi"]).mean() * 100
+        ab = (b["target"] == label_baseline).mean() * 100
+        d_ = am - ab
+        kelas = "plus" if d_ >= 0 else "minus"
+        baris.append({"Blok": i, "Periode": f"{tgl(b['Tanggal'].min())} sampai {tgl(b['Tanggal'].max())}",
+                      "Hari": len(b), "Model (%)": koma(am), "Baseline (%)": koma(ab),
+                      "Selisih (poin)": f'<span class="{kelas}">{"+" if d_ >= 0 else "−"}{koma(abs(d_))}</span>'})
+    tabel(pd.DataFrame(baris), kolom_kiri=(1,))
 
-    col_cm, col_base = st.columns(2)
-    with col_cm:
-        st.markdown('<div class="section-title">2. Confusion Matrix (Data Uji)</div>', unsafe_allow_html=True)
-        cm = pd.crosstab(pred["target"], pred["prediksi"]).reindex(index=[0, 1], columns=[0, 1], fill_value=0)
-        tn, fp, fn, tp = cm.loc[0, 0], cm.loc[0, 1], cm.loc[1, 0], cm.loc[1, 1]
-        st.markdown(
-            f'<div class="section-desc">Recall Naik: <strong>{tp/(tp+fn)*100:.2f}%</strong> · Recall Turun: <strong>{tn/(tn+fp)*100:.2f}%</strong></div>',
-            unsafe_allow_html=True,
-        )
-        fig_cm = px.imshow(
-            cm.values,
-            text_auto=True,
-            color_continuous_scale=[[0, "#F1F5F9"], [1, "#0F172A"]],
-            x=["Prediksi Turun (0)", "Prediksi Naik (1)"],
-            y=["Aktual Turun (0)", "Aktual Naik (1)"],
-        )
-        fig_cm.update_coloraxes(showscale=False)
-        st.plotly_chart(terapkan_tema_plotly(fig_cm, tinggi=310, legenda_atas=False), use_container_width=True)
+    html(f"""
+    <div class="catatan"><b>Batas pemakaian.</b> Model melewatkan sekitar {koma(fn / (tp + fn) * 100, 0)}% hari naik dan
+    tidak terbukti lebih baik dari tebakan acak, sehingga belum layak dijadikan dasar keputusan jual atau beli.</div>
+    """)
 
-    with col_base:
-        st.markdown('<div class="section-title">3. Perbandingan Terhadap Baseline Mayoritas</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Menguji apakah aturan pohon keputusan lebih unggul dari tebakan statis.</div>', unsafe_allow_html=True)
-        base = (uji["target"] == latih["target"].mode()[0]).mean() * 100
-        bandingan = pd.DataFrame({
-            "Pendekatan": ["Baseline (Kelas Mayoritas)", "Decision Tree (max_depth=6)"],
-            "Akurasi (%)": [base, metrik.loc["Uji", "Accuracy"]],
-        })
-        fig_vs = px.bar(
-            bandingan,
-            x="Pendekatan",
-            y="Akurasi (%)",
-            text=bandingan["Akurasi (%)"].round(2).astype(str) + "%",
-            color="Pendekatan",
-            color_discrete_map={
-                "Baseline (Kelas Mayoritas)": WARNA["netral"],
-                "Decision Tree (max_depth=6)": WARNA["aksen"],
-            },
-        )
-        fig_vs.update_yaxes(range=[40, 62])
-        fig_vs.update_traces(textposition="outside")
-        fig_vs.update_layout(showlegend=False, xaxis_title="")
-        st.plotly_chart(terapkan_tema_plotly(fig_vs, tinggi=310, legenda_atas=False), use_container_width=True)
-
-    st.divider()
-
-    col_fi, col_blok = st.columns([1.25, 1])
-    with col_fi:
-        st.markdown('<div class="section-title">4. Kontribusi Fitur (Impurity vs Permutation)</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Simpangan baku permutation importance yang besar menandakan ketidakstabilan pada data uji.</div>', unsafe_allow_html=True)
-        fi_plot = fi.copy()
-        fi_plot.index.name = "Fitur"
-        fi_plot = fi_plot.reset_index()
-        fig_fi = go.Figure()
-        fig_fi.add_bar(
-            y=fi_plot["Fitur"],
-            x=fi_plot["Impurity importance"] * 100,
-            orientation="h",
-            name="Impurity (%) - Latih",
-            marker_color=WARNA["primer"],
-        )
-        fig_fi.add_bar(
-            y=fi_plot["Fitur"],
-            x=fi_plot["Permutation (poin akurasi)"],
-            orientation="h",
-            name="Permutation (poin) - Uji",
-            marker_color=WARNA["aksen"],
-            error_x=dict(type="data", array=fi_plot["Std"], color="#64748B", thickness=1.2),
-        )
-        fig_fi.update_layout(barmode="group", yaxis=dict(autorange="reversed"))
-        st.plotly_chart(terapkan_tema_plotly(fig_fi, tinggi=350), use_container_width=True)
-
-    with col_blok:
-        st.markdown('<div class="section-title">5. Stabilitas Akurasi per Kuartal Uji</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-desc">Evaluasi konsistensi model ketika periode uji dibagi 4 blok kronologis.</div>', unsafe_allow_html=True)
-        urut = pred.sort_values("Tanggal").reset_index(drop=True)
-        batas = np.array_split(np.arange(len(urut)), 4)
-        blok = [urut.iloc[idx] for idx in batas]
-        base_label = latih["target"].mode()[0]
-        baris = []
-        for i, b in enumerate(blok, 1):
-            acc_b = round((b["target"] == b["prediksi"]).mean() * 100, 2)
-            base_b = round((b["target"] == base_label).mean() * 100, 2)
-            baris.append({
-                "Blok": f"Q{i}",
-                "Rentang Tanggal": f"{b['Tanggal'].min():%d %b %y} – {b['Tanggal'].max():%d %b %y}",
-                "Sampel": len(b),
-                "Model (%)": acc_b,
-                "Baseline (%)": base_b,
-            })
-        st.dataframe(pd.DataFrame(baris), hide_index=True, use_container_width=True)
-
-        with st.expander("Detail Angka Feature Importance"):
-            st.dataframe(fi.round(4), use_container_width=True)
-
-    st.markdown(
-        """
-        <div class="note-box warning">
-            <strong>Catatan Limitasi Praktis:</strong> Model cenderung memprediksi arah turun (hanya sekitar 29% prediksi bernilai naik), sehingga melewatkan sekitar 69% momentum kenaikan aktual. 
-            Dengan karakteristik ini, model belum layak digunakan secara mandiri sebagai sinyal eksekusi trading.
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-# ------------------------------------------------------------------ TAB 4: DATA PREDIKSI
+# ============================================================================= PREDIKSI
 with tab4:
-    st.markdown('<div class="section-title">Log Hasil Prediksi pada Data Uji</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-desc">Rincian harian perbandingan kelas aktual terhadap keluaran model Decision Tree.</div>', unsafe_allow_html=True)
+    html("<div class='sub' style='margin-top:1.2rem'>Prediksi untuk setiap hari uji</div>")
+    html('<div class="cara"><b>Cara membaca.</b> Kolom <i>target</i> adalah arah sebenarnya dan <i>prediksi</i> adalah tebakan model '
+         '(1 = naik, 0 = turun atau tetap). Kolom <i>Hasil</i> menandai apakah tebakannya tepat.</div>')
 
-    ada = pred.copy()
-    ada["Status"] = np.where(ada["target"] == ada["prediksi"], "Tepat", "Meleset")
+    tabel_pred = pred.copy()
+    tabel_pred["Hasil"] = np.where(tabel_pred["target"] == tabel_pred["prediksi"], "Tepat", "Meleset")
+    n_tepat = int((tabel_pred["Hasil"] == "Tepat").sum())
 
-    col_f1, col_f2 = st.columns([2, 1])
-    with col_f1:
-        pilihan = st.multiselect(
-            "Filter Status Prediksi",
-            ["Tepat", "Meleset"],
-            default=["Tepat", "Meleset"],
-            label_visibility="collapsed",
-        )
-    with col_f2:
-        st.download_button(
-            "Unduh Data Prediksi (CSV)",
-            pred.to_csv(index=False).encode("utf-8"),
-            file_name="hasil_prediksi_uji.csv",
-            mime="text/csv",
-            use_container_width=True,
-        )
+    kiri, kanan = st.columns([2.2, 1])
+    with kiri:
+        saring = st.radio("Tampilkan", ["Semua", "Tepat", "Meleset"], horizontal=True)
+    with kanan:
+        st.download_button("Unduh hasil prediksi (CSV)", pred.to_csv(index=False).encode("utf-8"),
+                           file_name="hasil_prediksi_uji.csv", mime="text/csv")
 
-    tampil = ada[ada["Status"].isin(pilihan)]
+    lihat = tabel_pred if saring == "Semua" else tabel_pred[tabel_pred["Hasil"] == saring]
+    lihat = lihat.copy()
+    lihat["Tanggal"] = lihat["Tanggal"].dt.strftime("%Y-%m-%d")
+    for kol_angka in lihat.select_dtypes("float").columns:
+        lihat[kol_angka] = lihat[kol_angka].round(3)
 
-    def gaya_status(val):
-        if val == "Tepat":
-            return "color: #059669; font-weight: 600;"
-        return "color: #E11D48; font-weight: 600;"
+    def warna_hasil(v):
+        return f"color: {KOBALT}; font-weight: 600" if v == "Tepat" else "color: #B7770A; font-weight: 600"
 
-    st.dataframe(
-        tampil.style.map(gaya_status, subset=["Status"]),
-        hide_index=True,
-        use_container_width=True,
-        height=440,
-    )
-    st.caption(f"Menampilkan {len(tampil):,} dari {len(ada):,} observasi data uji.")
+    st.dataframe(lihat.style.map(warna_hasil, subset=["Hasil"]), hide_index=True, height=440)
+    st.caption(f"Menampilkan {ribu(len(lihat))} dari {ribu(len(tabel_pred))} hari. "
+               f"Tepat: {ribu(n_tepat)} ({koma(n_tepat / len(tabel_pred) * 100)}%).")
+
+html("""
+<div class="sumber">Data: Investing.com, riwayat harian Bitcoin. Model dilatih dan dievaluasi di notebook Google Colab;
+dashboard ini membaca hasilnya dari empat berkas CSV tanpa melatih ulang, sehingga angkanya sama dengan laporan.</div>
+""")
