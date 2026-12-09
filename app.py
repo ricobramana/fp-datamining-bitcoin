@@ -45,24 +45,19 @@ C_ACCENT = "#B45309"     # amber gelap (peringatan / garis batas)
 C_SOFT_TEAL = "#CCFBF1"
 C_SOFT_AMBER = "#FEF3C7"
 
-
 def inject_css() -> None:
     st.markdown(
         f"""
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
-            html, body, [class*="css"] {{
-                font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-                color: {C_INK};
-            }}
-
-            code, pre, [data-testid="stMetricValue"] {{
-                font-family: 'JetBrains Mono', monospace;
-            }}
-
             .stApp {{
                 background-color: {C_BG};
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            }}
+
+            [data-testid="stMetricValue"] {{
+                font-family: 'JetBrains Mono', monospace;
             }}
 
             .block-container {{
@@ -71,7 +66,6 @@ def inject_css() -> None:
                 max-width: 1200px;
             }}
 
-            /* Header block */
             .app-header {{
                 background: {C_SURFACE};
                 border: 1px solid {C_BORDER};
@@ -101,48 +95,13 @@ def inject_css() -> None:
                 margin: 0;
             }}
 
-            /* Metric cards */
             [data-testid="stMetric"] {{
                 background-color: {C_SURFACE};
                 border: 1px solid {C_BORDER};
                 border-radius: 10px;
                 padding: 0.9rem 1.1rem;
             }}
-            [data-testid="stMetricLabel"] {{
-                font-size: 0.78rem;
-                font-weight: 500;
-                color: {C_MUTED};
-            }}
-            [data-testid="stMetricValue"] {{
-                font-size: 1.45rem;
-                font-weight: 600;
-                color: {C_INK};
-            }}
 
-            /* Tabs styling */
-            .stTabs [data-baseweb="tab-list"] {{
-                gap: 0.5rem;
-                border-bottom: 1px solid {C_BORDER};
-                padding-bottom: 0.25rem;
-                margin-bottom: 1rem;
-            }}
-            .stTabs [data-baseweb="tab"] {{
-                background-color: transparent;
-                border-radius: 8px 8px 0 0;
-                padding: 0.55rem 1rem;
-                font-weight: 500;
-                font-size: 0.9rem;
-                color: {C_MUTED};
-            }}
-            .stTabs [aria-selected="true"] {{
-                color: {C_PRIMARY} !important;
-                font-weight: 600;
-                background-color: {C_SURFACE} !important;
-                border: 1px solid {C_BORDER};
-                border-bottom-color: {C_SURFACE} !important;
-            }}
-
-            /* Chart card wrapper */
             .chart-card {{
                 background-color: {C_SURFACE};
                 border: 1px solid {C_BORDER};
@@ -162,7 +121,6 @@ def inject_css() -> None:
                 margin: 0.2rem 0 0.6rem 0;
             }}
 
-            /* Period strip */
             .period-box {{
                 background-color: {C_SURFACE};
                 border: 1px solid {C_BORDER};
@@ -171,13 +129,7 @@ def inject_css() -> None:
                 padding: 0.85rem 1.1rem;
                 font-size: 0.88rem;
                 line-height: 1.65;
-            }}
-
-            /* Dataframe border */
-            [data-testid="stDataFrame"] {{
-                border: 1px solid {C_BORDER};
-                border-radius: 8px;
-                overflow: hidden;
+                color: {C_INK};
             }}
         </style>
         """,
